@@ -135,4 +135,10 @@ export class RateLimiter {
   reset(key: string): void {
     this.hits.delete(key);
   }
+
+  /** true while the key has used up its attempts in the current window (without counting one) */
+  blocked(key: string): boolean {
+    const entry = this.hits.get(key);
+    return !!entry && entry.reset >= Date.now() && entry.count >= this.limit;
+  }
 }

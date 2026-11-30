@@ -84,6 +84,17 @@ describe('Editor API', () => {
     expect((await api('POST', '/api/editor/run', { workflow: linear }, 'wrong')).status).toBe(401);
   });
 
+  it('refuses an address after 30 wrong keys, also with the right key, while requests without a key do not count', async () => {
+    await start();
+    for (let i = 0; i < 40; i++) expect((await api('GET', '/api/workflows', undefined, null)).status).toBe(401);
+    expect((await api('GET', '/api/workflows')).status).toBe(200);
+    for (let i = 0; i < 30; i++) expect((await api('GET', '/api/workflows', undefined, `guess-${i}`)).status).toBe(401);
+    expect((await api('GET', '/api/workflows', undefined, 'guess-31')).status).toBe(429);
+    expect((await api('GET', '/api/workflows')).status).toBe(429);
+    // Webhooks and the health check are not affected
+    expect((await api('GET', '/healthz', undefined, null)).status).toBe(200);
+  });
+
   it('returns node types with groups and sub-node outputs', async () => {
     await start();
     const { json } = await api('GET', '/api/editor/node-types');
@@ -195,6 +206,11 @@ describe('Editor API', () => {
     expect(String(second.json.file)).toMatch(new RegExp(`new-zuerich-co-${second.json.id as string}\\.json$`));
     // ID already taken
     expect((await api('POST', '/api/workflows', { ...changed, id })).status).toBe(409);
+    // An ID that would leave the workflow directory as a file name is refused (no file is written)
+    const escape = await api('POST', '/api/workflows', { ...changed, id: '../outside', name: '!!!' });
+    expect(escape.status).toBe(400);
+    expect(String(escape.json.message)).toContain('Invalid workflow ID');
+    expect(existsSync(join(dir, '..', 'outside.json'))).toBe(false);
 
     expect((await api('DELETE', `/api/workflows/${id}`)).status).toBe(204);
     expect(existsSync(join(dir, 'new-zuerich-co.json'))).toBe(false);

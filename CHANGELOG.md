@@ -8,6 +8,16 @@ breaking changes; they are listed under "Changed" or "Removed".
 
 ## [Unreleased]
 
+### Security
+
+- The REST API refuses an address for 15 minutes after 30 requests with a wrong API key.
+- Workflow IDs sent with a new workflow must consist of letters, digits, "_" and "-"; other IDs could place the file
+  outside the workflow directory.
+- The HTML of forms is cleaned in one pass, so hostile input can no longer slow it down; unclosed scripts, styles and
+  comments drop the rest of the text.
+- Parameter data can no longer change object prototypes in declarative community nodes, request paths with many
+  slashes are handled in linear time, and credential IDs are drawn without bias.
+
 ### Added
 
 - **Google Sheets node.** Reads rows (with automatic range detection, filters and output formatting), appends rows,

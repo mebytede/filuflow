@@ -118,10 +118,11 @@ function setPath(target: Values, path: string, value: unknown): void {
   });
 }
 
-/** lodash merge (deep, arrays per index, undefined does not overwrite) */
-function merge(target: Values, source: Values): Values {
+/** lodash merge (deep, arrays per index, undefined does not overwrite; exported for tests) */
+export function merge(target: Values, source: Values): Values {
   for (const [k, v] of Object.entries(source)) {
-    if (v === undefined) continue;
+    // Parsed JSON can carry "__proto__" as an own key; merging it would change Object.prototype
+    if (v === undefined || k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
     const t = target[k];
     if (v && typeof v === 'object' && !Buffer.isBuffer(v) && t && typeof t === 'object' && !Buffer.isBuffer(t)) merge(t as Values, v as Values);
     else target[k] = v && typeof v === 'object' && !Buffer.isBuffer(v) ? merge(Array.isArray(v) ? [] as unknown as Values : {}, v as Values) : v;

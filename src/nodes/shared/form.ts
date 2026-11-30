@@ -50,24 +50,59 @@ const ALLOWED_ATTRS: Record<string, string[]> = {
 const URL_ATTRS = new Set(['href', 'src', 'poster']);
 const VOID_TAGS = new Set(['br', 'img', 'source']);
 
-/** Reduce HTML to allowed tags; everything else is output as text, scripts and styles are dropped */
+/**
+ * Reduce HTML to allowed tags; everything else is output as text, comments, scripts and styles are dropped. One pass
+ * from left to right (each closing ">" and end tag is searched once), so long inputs cannot make it quadratic; an
+ * unclosed comment, script or style drops the rest like the reference parser.
+ */
 export function sanitizeHtml(html: string): string {
   let out = '';
-  const re = /<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1\s*>|<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b([^>]*)>/gi;
+  const text = (end: number) => {
+    out += esc(html.slice(last, end)).replace(/&amp;(#?\w+;)/g, '&$1');
+  };
+  const lower = html.toLowerCase();
+  const tagStart = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b/y;
   let last = 0;
-  for (const m of html.matchAll(re)) {
-    out += esc(html.slice(last, m.index)).replace(/&amp;(#?\w+;)/g, '&$1');
-    last = (m.index ?? 0) + m[0].length;
-    if (m[1] || m[0].startsWith('<!--')) continue;
-    const closing = m[2] === '/';
-    const tag = m[3].toLowerCase();
+  let pos = 0;
+  // Position of the next ">" at or after pos (cached, recomputed only once pos has passed it)
+  let gt = -1;
+  while ((pos = html.indexOf('<', pos)) !== -1) {
+    if (html.startsWith('<!--', pos)) {
+      const end = html.indexOf('-->', pos + 4);
+      text(pos);
+      if (end === -1) return out;
+      pos = last = end + 3;
+      continue;
+    }
+    tagStart.lastIndex = pos;
+    const m = tagStart.exec(html);
+    if (!m) {
+      pos++;
+      continue;
+    }
+    if (gt < pos) gt = html.indexOf('>', pos);
+    // No ">" left: the rest is text
+    if (gt === -1) break;
+    text(pos);
+    const closing = m[1] === '/';
+    const tag = m[2].toLowerCase();
+    const attrText = html.slice(pos + m[0].length, gt);
+    pos = last = gt + 1;
+    if (!closing && (tag === 'script' || tag === 'style')) {
+      const close = new RegExp(`</${tag}\\s*>`, 'g');
+      close.lastIndex = pos;
+      const end = close.exec(lower);
+      if (!end) return out;
+      pos = last = end.index + end[0].length;
+      continue;
+    }
     if (!ALLOWED_TAGS.has(tag)) continue;
     if (closing) {
       if (!VOID_TAGS.has(tag)) out += `</${tag}>`;
       continue;
     }
     const attrs: string[] = [];
-    for (const a of m[4].matchAll(/([a-zA-Z-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g)) {
+    for (const a of attrText.matchAll(/([a-zA-Z-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g)) {
       const name = a[1].toLowerCase();
       if (!(ALLOWED_ATTRS[tag] ?? []).includes(name)) continue;
       const value = a[2] ?? a[3] ?? a[4] ?? '';
@@ -78,7 +113,7 @@ export function sanitizeHtml(html: string): string {
     if (tag === 'iframe') attrs.push('sandbox=""', 'referrerpolicy="strict-origin-when-cross-origin"');
     out += `<${tag}${attrs.length ? ` ${attrs.join(' ')}` : ''}>`;
   }
-  out += esc(html.slice(last)).replace(/&amp;(#?\w+;)/g, '&$1');
+  text(html.length);
   return out;
 }
 

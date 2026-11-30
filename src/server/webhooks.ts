@@ -43,6 +43,7 @@ import { FORM_NODE_TYPE, FORM_TRIGGER_TYPE, FORM_CSP, formFieldsOf, formReturnIt
 import { formPath } from '../nodes/formTrigger.js';
 import { CHAT_TRIGGER_TYPE, chatWebhookPath, handleChatRequest, type ChatOptions } from '../nodes/chatTrigger.js';
 import type { Logger } from '../logger.js';
+import { trimChar } from '../text.js';
 
 export interface RegisteredWebhook extends WebhookDescription {
   workflow: Workflow;
@@ -706,7 +707,7 @@ export class WebhookService {
   /** Form Trigger: /form/<path> and /form-test/<path> (formWebhook) */
   async handleForm(test: boolean, path: string, request: Omit<IncomingWebhookRequest, 'params'>): Promise<HttpResponse> {
     const method = request.method.toUpperCase();
-    const clean = path.replace(/\/+$/, '');
+    const clean = trimChar(path, '/');
     const { registry, found } = this.lookup(test, method, clean, true);
     if (!found) return errorResponse(new WebhookNotFoundError(clean, method, registry.methodsFor(clean, true), test));
     const workflow = found.hook.workflow;

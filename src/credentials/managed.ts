@@ -5,7 +5,7 @@
 import { existsSync } from 'node:fs';
 import { mkdir, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import { randomBytes } from 'node:crypto';
+import { randomInt } from 'node:crypto';
 import {
   encryptCredentialsFile,
   loadCredentials,
@@ -30,7 +30,8 @@ function stored(e: CredentialEntry): Record<string, unknown> {
 /** IDs as in the reference: 16 characters of letters and digits */
 export function newCredentialId(): string {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  return [...randomBytes(16)].map((b) => alphabet[b % alphabet.length]).join('');
+  // randomInt draws each character uniformly (a byte modulo 62 would favour the first characters)
+  return Array.from({ length: 16 }, () => alphabet[randomInt(alphabet.length)]).join('');
 }
 
 export class LayeredCredentialProvider implements CredentialProvider {
