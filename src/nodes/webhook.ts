@@ -7,7 +7,7 @@
 // During the execution the node passes through the data created by the server (workflow-execute.ts runNode:
 // "for webhook nodes always simply pass the data through"). Request handling lives in
 // handleWebhookRequest and is called by the server.
-import { randomUUID, createHash, createHmac, createPublicKey, verify as cryptoVerify, timingSafeEqual } from 'node:crypto';
+import { randomUUID, createHmac, createPublicKey, verify as cryptoVerify, timingSafeEqual } from 'node:crypto';
 import { parse as parseQueryString } from 'node:querystring';
 import xml2js from 'xml2js';
 import type { NodeIssue, NodeType } from './types.js';
@@ -18,11 +18,22 @@ import { NodeOperationError } from '../errors.js';
 
 export const WEBHOOK_NODE_TYPE = 'n8n-nodes-base.webhook';
 
-/** Constant-time comparison of secrets from requests (Basic, Bearer, header auth): digests hide content and length */
+/**
+ * Constant-time comparison of secrets from requests (API key, Basic, Bearer, header auth). Both values are compared in
+ * buffers whose size depends only on the expected secret (at least 1 KiB), so the time reveals neither its content nor
+ * its length; no hash is involved.
+ */
 export function secretEquals(given: unknown, expected: unknown): boolean {
   if (typeof given !== 'string' || typeof expected !== 'string') return given === expected && given !== undefined;
-  const digest = (s: string) => createHash('sha256').update(s, 'utf8').digest();
-  return timingSafeEqual(digest(given), digest(expected));
+  const a = Buffer.from(given, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  const size = Math.max(1024, b.length);
+  if (a.length > size) return false;
+  const x = Buffer.alloc(size);
+  const y = Buffer.alloc(size);
+  a.copy(x);
+  b.copy(y);
+  return timingSafeEqual(x, y) && a.length === b.length;
 }
 
 /** Basic auth: user and password from the decoded header compared in constant time (both are always compared) */

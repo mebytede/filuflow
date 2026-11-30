@@ -2,7 +2,7 @@
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import qs from 'qs';
 import { gunzipSync, inflateSync } from 'node:zlib';
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import type { Execution, Item, Workflow } from '../types.js';
 import { Runner } from '../runner.js';
 import { getDefaultRegistry } from '../nodes/index.js';
@@ -40,6 +40,7 @@ import { validateWorkflow } from '../validator.js';
 import { installErrorHandler, intParam, internalError, stringParam } from './httpErrors.js';
 import { trimChar } from '../text.js';
 import { RateLimiter } from '../master/session.js';
+import { secretEquals } from '../nodes/webhook.js';
 
 export interface ServerOptions {
   dir: string;
@@ -95,9 +96,7 @@ export function checkApiKey(expected: string | undefined, request: FastifyReques
   if (!expected) return false;
   const given = request.headers['x-api-key'];
   if (typeof given !== 'string') return false;
-  // Compare fixed-length digests so that neither the content nor the length of the key leaks through timing
-  const digest = (s: string) => createHash('sha256').update(s, 'utf8').digest();
-  return timingSafeEqual(digest(given), digest(expected));
+  return secretEquals(given, expected);
 }
 
 function sendHttp(reply: FastifyReply, response: HttpResponse): FastifyReply {

@@ -84,6 +84,13 @@ describe('Webhook secrets', () => {
     expect(secretEquals('Bearer ab', 'Bearer abc')).toBe(false);
     expect(secretEquals(['abc'], 'abc')).toBe(false);
     expect(secretEquals(undefined, undefined)).toBe(false);
+    // Secrets beyond the padding size, and inputs longer than it
+    const long = 'k'.repeat(3000);
+    expect(secretEquals(long, long)).toBe(true);
+    expect(secretEquals(`${long}x`, long)).toBe(false);
+    expect(secretEquals('k'.repeat(5000), 'short')).toBe(false);
+    expect(secretEquals('', '')).toBe(true);
+    expect(secretEquals('ab\u0000', 'ab')).toBe(false);
     expect(basicAuthMatches('user:pa:ss', { user: 'user', password: 'pa:ss' })).toBe(true);
     expect(basicAuthMatches('user:wrong', { user: 'user', password: 'pa:ss' })).toBe(false);
     expect(basicAuthMatches('other:pa:ss', { user: 'user', password: 'pa:ss' })).toBe(false);
