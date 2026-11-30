@@ -17,12 +17,13 @@ import {
   formTitleParam,
   respondWithOptionsParam,
 } from './shared/formParams.js';
+import { trimChar } from '../text.js';
 
 /** Path like the webhook description: $parameter["path"] || $parameter["options"]?.path || $webhookId */
 export function formPath(node: WorkflowNode): string {
   const p = node.parameters as { path?: unknown; options?: { path?: unknown } };
   const raw = (typeof p.path === 'string' && p.path) || (typeof p.options?.path === 'string' && p.options.path) || node.webhookId || '';
-  return String(raw).replace(/^\/+|\/+$/g, '');
+  return trimChar(String(raw), '/', 'both');
 }
 
 // Parameters like the reference v1/FormTriggerV1.node.ts (v1) and v2/FormTriggerV2.node.ts (v2 to 2.3) with the descriptions from

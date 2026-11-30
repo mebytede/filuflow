@@ -57,6 +57,9 @@ Still:
 - Web interface: the static files can be fetched without login and contain no data; all data comes via the REST API
   with `X-API-Key`. The key is stored in the browser's localStorage (logging out deletes it). Anyone with the API key can
   create, change, delete and run workflows, including code nodes with arbitrary code; the key must be protected accordingly.
+  After 30 requests with a wrong key within 15 minutes an address gets 429 for the rest of the window, even with the right
+  key, so a key cannot be guessed (requests without a key do not count). Workflow IDs sent by clients must consist of
+  letters, digits, "_" and "-", because they can become file names in the workflow directory.
   For access from the network, put a reverse proxy with HTTPS in front. With `FILUFLOW_UI=false` the interface is disabled.
 - Credentials in the interface: reading returns name, ID, type, the public fields (e.g. header name, client ID, URL) and the
   names of the secret fields that are set, never their values. Secret are the fields with `typeOptions.password` of the

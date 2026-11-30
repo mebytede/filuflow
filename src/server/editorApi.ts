@@ -13,7 +13,7 @@ import { STICKY_NOTE_TYPE } from '../engine/graph.js';
 import { toItems } from '../cli/run.js';
 import type { ExecutionManager } from './executions.js';
 import type { ExecutionStore } from './store.js';
-import { WorkflowConflictError, WorkflowNotFoundError, type WorkflowManager } from './workflows.js';
+import { InvalidWorkflowIdError, WorkflowConflictError, WorkflowNotFoundError, type WorkflowManager } from './workflows.js';
 import type { WebhookService } from './webhooks.js';
 import type { Logger } from '../logger.js';
 import { LoadOptionsError, LoadOptionsLimiter, parseLoadOptionsRequest, runLoadOptions } from './loadOptions.js';
@@ -240,6 +240,7 @@ export async function registerEditorApi(api: FastifyInstance, o: EditorApiOption
   const saveError = (error: unknown) => {
     if (error instanceof WorkflowNotFoundError) return { code: 404, message: error.message };
     if (error instanceof WorkflowConflictError) return { code: 409, message: error.message };
+    if (error instanceof InvalidWorkflowIdError) return { code: 400, message: error.message };
     const code = (error as NodeJS.ErrnoException).code;
     if (code === 'EACCES' || code === 'EROFS' || code === 'EPERM') {
       return { code: 403, message: 'Workflow directory is not writable' };

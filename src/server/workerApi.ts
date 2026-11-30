@@ -2,7 +2,7 @@
 // managing credentials (without reading back secret values). Protected by the worker's API key.
 import type { FastifyInstance } from 'fastify';
 import type { Workflow } from '../types.js';
-import type { WorkflowManager } from './workflows.js';
+import { WORKFLOW_ID, type WorkflowManager } from './workflows.js';
 import type { LayeredCredentialProvider } from '../credentials/managed.js';
 import { asWorkflow } from './editorApi.js';
 import { registerCredentialsApi, type OAuthSupport } from './credentialsApi.js';
@@ -55,7 +55,7 @@ export async function registerWorkerApi(api: FastifyInstance, o: WorkerApiOption
   // Create or replace under the master's ID (file <id>.json in the workflow directory)
   api.put('/api/worker/workflows/:id', async (request, reply) => {
     const id = (request.params as { id: string }).id;
-    if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return reply.code(400).send({ message: 'Invalid workflow ID' });
+    if (!WORKFLOW_ID.test(id)) return reply.code(400).send({ message: 'Invalid workflow ID' });
     const wf = asWorkflow(request.body);
     if (typeof wf === 'string') return reply.code(400).send({ message: wf });
     wf.id = id;

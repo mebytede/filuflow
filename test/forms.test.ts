@@ -220,4 +220,15 @@ describe('HTML sanitizing', () => {
     expect(sanitizeHtml('<iframe src="https://e.de/v"></iframe>')).toBe('<iframe src="https://e.de/v" sandbox="" referrerpolicy="strict-origin-when-cross-origin"></iframe>');
     expect(sanitizeHtml('1 < 2 & <unknown>x</unknown>')).toBe('1 &lt; 2 &amp; x');
   });
+
+  it('drops comments, scripts and styles, also unclosed ones, and stays linear on hostile input', () => {
+    expect(sanitizeHtml('a<!-- x --><b>b</b><SCRIPT type="x">alert(1)</script >c')).toBe('a<b>b</b>c');
+    expect(sanitizeHtml('<p>ok</p><script>alert(1)')).toBe('<p>ok</p>');
+    expect(sanitizeHtml('<p>ok</p><!-- open')).toBe('<p>ok</p>');
+    // A tag ends at the first ">" (as before); a "<" without a later ">" stays text
+    expect(sanitizeHtml('<b title="a<i>">x</b> <b')).toBe('<b>&quot;&gt;x</b> &lt;b');
+    const started = Date.now();
+    for (const piece of ['<script', '<!--', '<a', '</']) sanitizeHtml(piece.repeat(50_000));
+    expect(Date.now() - started).toBeLessThan(2000);
+  });
 });

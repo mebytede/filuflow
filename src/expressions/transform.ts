@@ -26,7 +26,7 @@ export const DOLLAR_SIGN_ERROR = 'Cannot access "$" without calling it as a func
 const extensionNames = new Set(EXTENSION_FUNCTION_NAMES);
 
 const EXTENSION_REGEX = new RegExp(
-  `(\\$if|\\.(${[...EXTENSION_FUNCTION_NAMES, 'isEmpty', 'isNotEmpty'].map((n) => n.replace(/\$/g, '\\$')).join('|')})\\s*(\\?\\.)?)\\s*\\(`,
+  `(\\$if|\\.(${[...EXTENSION_FUNCTION_NAMES, 'isEmpty', 'isNotEmpty'].map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\s*(\\?\\.)?)\\s*\\(`,
 );
 
 /** Reference: hasExpressionExtension */

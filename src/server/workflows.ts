@@ -14,6 +14,7 @@ import type { WebhookService, RegisteredWebhook } from './webhooks.js';
 import type { Scheduler } from './schedules.js';
 import type { TriggerActivations } from './activations.js';
 import type { Logger } from '../logger.js';
+import { trimChar } from '../text.js';
 
 export interface ManagedWorkflow {
   workflow: Workflow;
@@ -47,17 +48,24 @@ export class WorkflowNotFoundError extends Error {
 
 export class WorkflowConflictError extends Error {}
 
+/** Workflow IDs that may become a file name in the workflow directory (no path separators or dots) */
+export const WORKFLOW_ID = /^[A-Za-z0-9_-]{1,64}$/;
+export class InvalidWorkflowIdError extends Error {
+  constructor(id: unknown) {
+    super(`Invalid workflow ID "${String(id).slice(0, 80)}": only letters, digits, "_" and "-" (at most 64)`);
+  }
+}
+
 /** File name from the workflow name: lowercase letters, digits and hyphens */
 function slugify(name: string | undefined): string {
-  return (name ?? '')
+  const slug = (name ?? '')
     .toLowerCase()
     .replace(/ä/g, 'ae')
     .replace(/ö/g, 'oe')
     .replace(/ü/g, 'ue')
     .replace(/ß/g, 'ss')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 60);
+    .replace(/[^a-z0-9]+/g, '-');
+  return trimChar(slug, '-', 'both').slice(0, 60);
 }
 
 export class WorkflowManager implements WorkflowSource {
@@ -229,6 +237,8 @@ export class WorkflowManager implements WorkflowSource {
       workflow.id = existing.workflow.id;
     } else {
       workflow.id ??= randomBytes(8).toString('hex');
+      // The ID can become part of the file name
+      if (!WORKFLOW_ID.test(String(workflow.id))) throw new InvalidWorkflowIdError(workflow.id);
       if (this.items.has(workflow.id)) throw new WorkflowConflictError(`Workflow ID "${workflow.id}" is already taken`);
       const base = slugify(workflow.name) || workflow.id;
       file = join(this.options.dir, `${base}.json`);
@@ -245,6 +255,7 @@ export class WorkflowManager implements WorkflowSource {
 
   /** Create or replace under a fixed ID (worker: distributed by the master); file <id>.json */
   async upsert(id: string, workflow: Workflow): Promise<ManagedWorkflow> {
+    if (!WORKFLOW_ID.test(id)) throw new InvalidWorkflowIdError(id);
     const existing = this.get(id);
     const file = existing && existing.workflow.id === id ? existing.file : join(this.options.dir, `${id}.json`);
     workflow.id = id;
