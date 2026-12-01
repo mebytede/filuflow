@@ -64,7 +64,7 @@
     "qs": "6.17.1",
     "title-case": "3.0.3",
     "transliteration": "2.3.5",
-    "undici": "^8.13.1",
+    "undici": "^8.14.0",
     "xml2js": "0.6.2"
   },
   "devDependencies": {
@@ -72,16 +72,16 @@
     "@types/better-sqlite3": "^9.6.0",
     "@types/html-to-text": "^9.0.4",
     "@types/jmespath": "^0.15.2",
-    "@types/lodash": "^4.17.27",
+    "@types/lodash": "^4.17.28",
     "@types/luxon": "^3.7.6",
-    "@types/node": "^22.20.5",
+    "@types/node": "^22.20.7",
     "@types/qs": "^6.15.1",
     "@types/xml2js": "^0.4.14",
-    "eslint": "^10.14.0",
+    "eslint": "^10.16.0",
     "playwright-core": "1.56.1",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.72.1",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   }
 }
