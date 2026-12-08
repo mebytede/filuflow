@@ -64,7 +64,7 @@
     "qs": "6.17.1",
     "title-case": "3.0.3",
     "transliteration": "2.3.5",
-    "undici": "^8.14.0",
+    "undici": "^8.14.1",
     "xml2js": "0.6.2"
   },
   "devDependencies": {
